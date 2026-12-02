@@ -1,0 +1,250 @@
+* Registered 4-bit Domino CLA (CPL XOR) : input flip-flops on a,b ; output flip-flops on sum,cout
+* Domino carry generation + static-CMOS AND/NAND/INV + CPL (pass-transistor) XOR2
+* CLK = 0 : precharge, CLK = 1 : evaluate
+.include "TSMC_180nm.txt"
+
+.param VDDVAL=1.8
+.param LCH=0.18u
+.param WN=1.8u
+.param WP=3.6u
+.param WKEEP=0.45u
+
+* ---------- Static CMOS basic gates ----------
+.subckt INV A Y VDD VSS
+M1 Y A VSS VSS CMOSN W={WN} L={LCH}
+M2 Y A VDD VDD CMOSP W={WP} L={LCH}
+.ends INV
+
+.subckt NAND2 A B Y VDD VSS
+M1 Y A n1 VSS CMOSN W={WN} L={LCH}
+M2 n1 B VSS VSS CMOSN W={WN} L={LCH}
+M3 Y A VDD VDD CMOSP W={WP} L={LCH}
+M4 Y B VDD VDD CMOSP W={WP} L={LCH}
+.ends NAND2
+
+.subckt AND2 A B Y VDD VSS
+Xn A B nbar VDD VSS NAND2
+Xi nbar Y VDD VSS INV
+.ends AND2
+
+* ---------- CPL XOR2 (complementary pass-transistor logic) ----------
+* Y  = A xor B   (pass: A=0 -> B, A=1 -> /B)
+* YB = A xnor B
+* Cross-coupled weak PMOS restore the full logic-high level lost across the NMOS pass gates
+.subckt XOR2 A B Y VDD VSS
+XIA A AB VDD VSS INV
+XIB B BB VDD VSS INV
+MXY0 Y AB B VSS CMOSN W={WN} L={LCH}
+MXY1 Y A BB VSS CMOSN W={WN} L={LCH}
+MXB0 YB AB BB VSS CMOSN W={WN} L={LCH}
+MXB1 YB A B VSS CMOSN W={WN} L={LCH}
+MPY Y YB VDD VDD CMOSP W={WKEEP} L={LCH}
+MPYB YB Y VDD VDD CMOSP W={WKEEP} L={LCH}
+.ends XOR2
+
+* ---------- Domino carry stages ----------
+* C1 = G0 + P0*Cin
+.subckt DOM_C1 G0 P0 CIN CLK C1 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C1 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg0 d G0 foot VSS CMOSN W={WN} L={LCH}
+Mp0 n1 P0 foot VSS CMOSN W={WN} L={LCH}
+Mcin d CIN n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C1 VDD VSS INV
+.ends DOM_C1
+
+* C2 = G10 + P10*Cin
+.subckt DOM_C2 G10 P10 CIN CLK C2 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C2 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg d G10 foot VSS CMOSN W={WN} L={LCH}
+Mp n1 P10 foot VSS CMOSN W={WN} L={LCH}
+Mc d CIN n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C2 VDD VSS INV
+.ends DOM_C2
+
+* C3 = G2 + P2*G10 + P2*P10*Cin
+.subckt DOM_C3 G2 P2 G10 P10 CIN CLK C3 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C3 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg2 d G2 foot VSS CMOSN W={WN} L={LCH}
+Mp2 n2 P2 foot VSS CMOSN W={WN} L={LCH}
+Mg10 d G10 n2 VSS CMOSN W={WN} L={LCH}
+Mp2b n3 P2 foot VSS CMOSN W={WN} L={LCH}
+Mp10 n4 P10 n3 VSS CMOSN W={WN} L={LCH}
+Mcin d CIN n4 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C3 VDD VSS INV
+.ends DOM_C3
+
+* C4 = G32 + P32*C2
+.subckt DOM_C4 G32 P32 C2 CLK C4 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C4 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg d G32 foot VSS CMOSN W={WN} L={LCH}
+Mp n1 P32 foot VSS CMOSN W={WN} L={LCH}
+Mc d C2 n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C4 VDD VSS INV
+.ends DOM_C4
+
+* ---------- Complete 4-bit CLA ----------
+.subckt CLA4_DOMINO_FULL A0 A1 A2 A3 B0 B1 B2 B3 CIN CLK S0 S1 S2 S3 COUT VDD VSS
+XP0 A0 B0 P0 VDD VSS XOR2
+XP1 A1 B1 P1 VDD VSS XOR2
+XP2 A2 B2 P2 VDD VSS XOR2
+XP3 A3 B3 P3 VDD VSS XOR2
+XG0 A0 B0 G0 VDD VSS AND2
+XG1 A1 B1 G1 VDD VSS AND2
+XG2 A2 B2 G2 VDD VSS AND2
+XG3 A3 B3 G3 VDD VSS AND2
+XP10 P1 P0 P10 VDD VSS AND2
+XP32 P3 P2 P32 VDD VSS AND2
+
+* G10 = G1 + P1*G0
+XPG10 P1 G0 t10 VDD VSS AND2
+XNG1 G1 G1N VDD VSS INV
+XNT10 t10 t10N VDD VSS INV
+XNG10 G1N t10N G10 VDD VSS NAND2
+
+* G32 = G3 + P3*G2
+XPG32 P3 G2 t32 VDD VSS AND2
+XNG3 G3 G3N VDD VSS INV
+XNT32 t32 t32N VDD VSS INV
+XNG32 G3N t32N G32 VDD VSS NAND2
+
+* Domino carry network
+XC1 G0 P0 CIN CLK C1 VDD VSS DOM_C1
+XC2 G10 P10 CIN CLK C2 VDD VSS DOM_C2
+XC3 G2 P2 G10 P10 CIN CLK C3 VDD VSS DOM_C3
+XC4 G32 P32 C2 CLK COUT VDD VSS DOM_C4
+
+* Sum generation (CPL XOR)
+XS0 P0 CIN S0 VDD VSS XOR2
+XS1 P1 C1 S1 VDD VSS XOR2
+XS2 P2 C2 S2 VDD VSS XOR2
+XS3 P3 C3 S3 VDD VSS XOR2
+.ends CLA4_DOMINO_FULL
+
+
+* ---------- Rising-edge D flip-flop (transmission-gate master-slave) ----------
+.subckt DFF D CLK Q VDD VSS
+XCI CLK CLKB VDD VSS INV
+* master latch: transparent when CLK=0
+MTN1 m1 CLKB D VSS CMOSN W={WN} L={LCH}
+MTP1 m1 CLK  D VDD CMOSP W={WP} L={LCH}
+XIM1 m1 m2 VDD VSS INV
+XIM2 m2 m3 VDD VSS INV
+MFN1 m1 CLK  m3 VSS CMOSN W={WN} L={LCH}
+MFP1 m1 CLKB m3 VDD CMOSP W={WP} L={LCH}
+* slave latch: transparent when CLK=1
+MTN2 s1 CLK  m2 VSS CMOSN W={WN} L={LCH}
+MTP2 s1 CLKB m2 VDD CMOSP W={WP} L={LCH}
+XIS1 s1 Q VDD VSS INV
+XIS2 Q s3 VDD VSS INV
+MSN s1 CLKB s3 VSS CMOSN W={WN} L={LCH}
+MSP s1 CLK  s3 VDD CMOSP W={WP} L={LCH}
+.ends DFF
+
+* Load inverter on each sum bit: Wp/Wn = 20 lambda / 10 lambda (lambda = 0.09u)
+.subckt INV_LOAD IN OUT VDD VSS
+MLN OUT IN VSS VSS CMOSN W=0.9u L=0.18u
+MLP OUT IN VDD VDD CMOSP W=1.8u L=0.18u
+.ends INV_LOAD
+
+* ---------- Registered CLA (Fig. 1 of the project) ----------
+* a, b are registered at the rising CLK edge; sum, cout are registered at the next rising edge.
+* The domino adder is clocked with CLKB (precharge while CLK=1, evaluate while CLK=0) so that
+* the input flip-flops change during precharge and never disturb an evaluating domino stage.
+.subckt CLA4_REG A0 A1 A2 A3 B0 B1 B2 B3 CIN CLK SUM0 SUM1 SUM2 SUM3 COUTQ VDD VSS
+XCKB CLK CLKB VDD VSS INV
+* input registers
+XFA0 A0 CLK QA0 VDD VSS DFF
+XFA1 A1 CLK QA1 VDD VSS DFF
+XFA2 A2 CLK QA2 VDD VSS DFF
+XFA3 A3 CLK QA3 VDD VSS DFF
+XFB0 B0 CLK QB0 VDD VSS DFF
+XFB1 B1 CLK QB1 VDD VSS DFF
+XFB2 B2 CLK QB2 VDD VSS DFF
+XFB3 B3 CLK QB3 VDD VSS DFF
+* combinational adder
+XADD QA0 QA1 QA2 QA3 QB0 QB1 QB2 QB3 CIN CLKB S0I S1I S2I S3I COI VDD VSS CLA4_DOMINO_FULL
+* load inverters on the adder sum bits (delete these 4 lines to remove the load)
+XL0 S0I L0 VDD VSS INV_LOAD
+XL1 S1I L1 VDD VSS INV_LOAD
+XL2 S2I L2 VDD VSS INV_LOAD
+XL3 S3I L3 VDD VSS INV_LOAD
+* output registers
+XFS0 S0I CLK SUM0 VDD VSS DFF
+XFS1 S1I CLK SUM1 VDD VSS DFF
+XFS2 S2I CLK SUM2 VDD VSS DFF
+XFS3 S3I CLK SUM3 VDD VSS DFF
+XFCO COI CLK COUTQ VDD VSS DFF
+.ends CLA4_REG
+
+* ---------- Testbench (T = 4 ns, clock rises at 1n, 5n, 9n, 13n, 17n) ----------
+.option reltol=1e-3 abstol=1e-12 gmin=1e-12 itl4=100
+
+VDD vdd 0 {VDDVAL}
+VSS vss 0 0
+VCLK clk 0 PULSE(0 1.8 1n 50p 50p 1.95n 4n)
+
+* A,B change while CLK is low (just before a rising edge); CIN changes while CLK is high
+* V1: 0101+0011+0 = 01000 | V2: 1111+0001+0 = 10000 | V3: 1111+0000+1 = 10000 | V4: 1001+0110+0 = 01111
+* V5: 1111+0000+0 = 01111 | V6: 1111+0000+1 = 10000  (V6 = worst-case carry ripple, cin rises before evaluate)
+VA3 a3 0 PWL(0 0 0.9n 0 0.95n 0 3.9n 0 3.95n 1.8)
+VA2 a2 0 PWL(0 1.8 11.9n 1.8 11.95n 0 15.9n 0 15.95n 1.8 40n 1.8)
+VA1 a1 0 PWL(0 0 3.9n 0 3.95n 1.8 11.9n 1.8 11.95n 0 15.9n 0 15.95n 1.8 40n 1.8)
+VA0 a0 0 PWL(0 1.8 11.9n 1.8 11.95n 1.8 40n 1.8)
+VB3 b3 0 PWL(0 0 40n 0)
+VB2 b2 0 PWL(0 0 11.9n 0 11.95n 1.8 15.9n 1.8 15.95n 0 40n 0)
+VB1 b1 0 PWL(0 1.8 3.9n 1.8 3.95n 0 11.9n 0 11.95n 1.8 15.9n 1.8 15.95n 0 40n 0)
+VB0 b0 0 PWL(0 1.8 3.9n 1.8 7.9n 1.8 7.95n 0 11.9n 0 11.95n 0 40n 0)
+VCIN cin 0 PWL(0 0 9.4n 0 9.45n 1.8 13.4n 1.8 13.45n 0 21.4n 0 21.45n 1.8 40n 1.8)
+
+XTOP a0 a1 a2 a3 b0 b1 b2 b3 cin clk sum0 sum1 sum2 sum3 coutq vdd vss CLA4_REG
+
+* ---------------- Delay, fmax and power measurements (worst case = vector V6) ----------------
+* flip-flop numbers measured with dff_setup.cir / dff_hold.cir (seconds) -- edit these
+.param tsetup=50p
+.param thold=0
+
+* S0 = P0 xor CIN is static: delay from CIN rising (21.45n) to S0 falling
+.meas tran tpd_s0 TRIG v(cin) VAL=0.9 RISE=1 TARG v(xtop.s0i) VAL=0.9 FALL=1 TD=21n
+* S1..S3 and COUT wait for the domino evaluate: delay from CLK falling (23.0n) to the adder outputs
+.meas tran tpd_s1 TRIG v(clk) VAL=0.9 FALL=1 TARG v(xtop.s1i) VAL=0.9 FALL=1 TD=22n
+.meas tran tpd_s2 TRIG v(clk) VAL=0.9 FALL=1 TARG v(xtop.s2i) VAL=0.9 FALL=1 TD=22n
+.meas tran tpd_s3 TRIG v(clk) VAL=0.9 FALL=1 TARG v(xtop.s3i) VAL=0.9 FALL=1 TD=22n
+.meas tran tpd_co TRIG v(clk) VAL=0.9 FALL=1 TARG v(xtop.coi) VAL=0.9 RISE=1 TD=22n
+
+* worst-case delay (look for the largest of tpd_s0..tpd_co) and fmax
+.meas tran tpd_max param='max(max(tpd_s0,tpd_s1),max(max(tpd_s2,tpd_s3),tpd_co))'
+* fmax with the assignment formula
+.meas tran fmax_assign_hz param='1/(max(max(tpd_s0,tpd_s1),max(max(tpd_s2,tpd_s3),tpd_co))+tsetup+thold)'
+* fmax of this registered design (domino evaluates only while CLK is low = half a period)
+.meas tran fmax_reg_hz param='1/(2*(max(max(tpd_s0,tpd_s1),max(max(tpd_s2,tpd_s3),tpd_co))+tsetup))'
+
+* average power over 6 whole clock periods (5n..29n), then power-delay product
+.meas tran iavg AVG i(VDD) FROM=5n TO=29n
+.meas tran pavg_w param='-1.8*iavg'
+.meas tran pdp_j  param='-1.8*iavg*max(max(tpd_s0,tpd_s1),max(max(tpd_s2,tpd_s3),tpd_co))'
+
+.control
+set noaskquit
+tran 5p 30n
+set curplottitle="CLA-REG"
+plot v(clk) v(a0) v(b0) v(cin)
+plot v(clk) v(sum0) v(sum1) v(sum2) v(sum3) v(coutq)
+foreach t 7n 11n 15n 19n 23n 27n
+  echo "---- Q outputs at t = $t ----"
+  meas tran q0 FIND v(sum0) AT=$t
+  meas tran q1 FIND v(sum1) AT=$t
+  meas tran q2 FIND v(sum2) AT=$t
+  meas tran q3 FIND v(sum3) AT=$t
+  meas tran qc FIND v(coutq) AT=$t
+end
+.endc
+
+.end

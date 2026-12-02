@@ -1,0 +1,18 @@
+AND2              devices    6 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 6 dev / 7 nets, netlist 6 dev / 7 nets
+CLA4_DOMINO_FULL  devices  179 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 179 dev / 94 nets, netlist 179 dev / 94 nets
+CLA4_REG          devices  423 | DRC errors 0 | bad body ties 0 | LVS MATCH (WL graph hash, 6 iterations) layout 423 dev / 190 nets, netlist 423 dev / 190 nets
+DFF               devices   18 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 18 dev / 11 nets, netlist 18 dev / 11 nets
+DOM_AO21_CORE     devices    6 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 6 dev / 10 nets, netlist 6 dev / 10 nets
+DOM_C1            devices    8 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 8 dev / 10 nets, netlist 8 dev / 10 nets
+DOM_C2            devices    8 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 8 dev / 10 nets, netlist 8 dev / 10 nets
+DOM_C3            devices   11 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 11 dev / 14 nets, netlist 11 dev / 14 nets
+DOM_C3_CORE       devices    9 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 9 dev / 14 nets, netlist 9 dev / 14 nets
+DOM_C4            devices    8 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 8 dev / 10 nets, netlist 8 dev / 10 nets
+INV               devices    2 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 2 dev / 4 nets, netlist 2 dev / 4 nets
+INV_LOAD          devices    2 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 2 dev / 4 nets, netlist 2 dev / 4 nets
+NAND2             devices    4 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 4 dev / 6 nets, netlist 4 dev / 6 nets
+TG                devices    2 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 2 dev / 4 nets, netlist 2 dev / 4 nets
+XOR2              devices   10 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 10 dev / 8 nets, netlist 10 dev / 8 nets
+XOR2_CPL_CORE     devices    6 | DRC errors 0 | bad body ties 0 | LVS MATCH (exact isomorphism) layout 6 dev / 7 nets, netlist 6 dev / 7 nets
+ALL CLEAN
+CLA4_REG (whole circuit): exact graph isomorphism also confirmed with VF2 (423 devices / 190 nets).

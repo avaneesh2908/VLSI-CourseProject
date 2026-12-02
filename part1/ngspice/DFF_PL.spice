@@ -1,0 +1,93 @@
+* NGSPICE file created from DFF_flat.ext - technology: scmos
+
+.option scale=0.09u
+
+.subckt DFF_PL D CLK Q VDD VSS
+M1000 Q s1 VSS Gnd CMOSN w=20 l=2
++  ad=100 pd=50 as=500 ps=250
+M1001 m3 m2 VSS Gnd CMOSN w=20 l=2
++  ad=200 pd=100 as=0 ps=0
+M1002 CLKB CLK VSS Gnd CMOSN w=20 l=2
++  ad=100 pd=50 as=0 ps=0
+M1003 Q s1 VDD VDD CMOSP w=40 l=2
++  ad=200 pd=90 as=1000 ps=450
+M1004 m3 m2 VDD VDD CMOSP w=40 l=2
++  ad=400 pd=180 as=0 ps=0
+M1005 CLKB CLK VDD VDD CMOSP w=40 l=2
++  ad=200 pd=90 as=0 ps=0
+M1006 s3 CLKB s1 Gnd CMOSN w=20 l=2
++  ad=200 pd=100 as=200 ps=100
+M1007 m1 CLKB D Gnd CMOSN w=20 l=2
++  ad=200 pd=100 as=100 ps=50
+M1008 s3 CLK s1 VDD CMOSP w=40 l=2
++  ad=400 pd=180 as=400 ps=180
+M1009 m1 CLK D VDD CMOSP w=40 l=2
++  ad=400 pd=180 as=200 ps=90
+M1010 m3 CLK m1 Gnd CMOSN w=20 l=2
++  ad=0 pd=0 as=0 ps=0
+M1011 s3 Q VSS Gnd CMOSN w=20 l=2
++  ad=0 pd=0 as=0 ps=0
+M1012 m3 CLKB m1 VDD CMOSP w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1013 m2 m1 VSS Gnd CMOSN w=20 l=2
++  ad=200 pd=100 as=0 ps=0
+M1014 s3 Q VDD VDD CMOSP w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+M1015 m2 m1 VDD VDD CMOSP w=40 l=2
++  ad=400 pd=180 as=0 ps=0
+M1016 s1 CLK m2 Gnd CMOSN w=20 l=2
++  ad=0 pd=0 as=0 ps=0
+M1017 s1 CLKB m2 VDD CMOSP w=40 l=2
++  ad=0 pd=0 as=0 ps=0
+C0 VSS m2 0.29fF
+C1 m3 VDD 1.47fF
+C2 D m1 1.11fF
+C3 D VSS 0.04fF
+C4 CLK m2 0.22fF
+C5 VSS m1 0.08fF
+C6 s1 VDD 1.82fF
+C7 CLK D 0.05fF
+C8 CLK m1 0.37fF
+C9 CLKB m2 0.37fF
+C10 s1 Q 0.40fF
+C11 CLKB D 0.13fF
+C12 CLKB m1 0.61fF
+C13 CLKB VSS 0.25fF
+C14 VDD m2 2.23fF
+C15 D VDD 0.53fF
+C16 CLK CLKB 1.46fF
+C17 VDD m1 1.82fF
+C18 s1 s3 1.24fF
+C19 VSS Q 0.25fF
+C20 CLK VDD 3.68fF
+C21 CLK Q 0.11fF
+C22 CLKB VDD 3.86fF
+C23 CLKB Q 0.11fF
+C24 s3 VSS 0.29fF
+C25 m3 m2 0.43fF
+C26 VDD Q 1.70fF
+C27 CLK s3 0.19fF
+C28 s1 m2 1.11fF
+C29 m3 m1 1.24fF
+C30 VSS m3 0.29fF
+C31 CLKB s3 0.43fF
+C32 CLK m3 0.48fF
+C33 s1 VSS 0.08fF
+C34 s3 VDD 1.47fF
+C35 CLK s1 0.47fF
+C36 CLKB m3 0.19fF
+C37 s3 Q 0.27fF
+C38 m1 m2 0.43fF
+C39 CLKB s1 0.51fF
+C40 VSS Gnd 0.43fF
+C41 s3 Gnd 1.42fF
+C42 m3 Gnd 0.20fF
+C43 D Gnd 0.24fF
+C44 Q Gnd 0.20fF
+C45 s1 Gnd 0.21fF
+C46 CLKB Gnd 0.20fF
+C47 m2 Gnd 0.20fF
+C48 m1 Gnd 0.21fF
+C49 CLK Gnd 0.38fF
+C50 VDD Gnd 15.07fF
+.ends

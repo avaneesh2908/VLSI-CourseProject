@@ -1,0 +1,75 @@
+* postlayout_cla4_reg_tck.cir : POST-LAYOUT Part I testbench, clock period = .param TCK
+* needs TSMC_180nm.txt and CLA4_REG_flat.spice (renamed to CLA4_REG, sed-fixed, pins A0..A3 B0..B3 CIN CLK SUM0..SUM3 COUTQ VDD VSS)
+.include "TSMC_180nm.txt"
+.include "CLA4_REG_flat.spice"
+.param VDDVAL=1.8
+.param TCK=4n
+* every time below scales with TCK (reference: the original 4 ns testbench, first rising edge at 1n)
+.option reltol=1e-3 abstol=1e-12 gmin=1e-12 itl4=100
+VDD vdd 0 {VDDVAL}
+VSS vss 0 0
+VCLK clk 0 PULSE(0 1.8 1n 50p 50p {TCK/2-50p} {TCK})
+VA3 a3 0 PWL(0 0 {1n+(0.9n-1n)*TCK/4n} 0 {1n+(0.95n-1n)*TCK/4n} 0 {1n+(3.9n-1n)*TCK/4n} 0 {1n+(3.95n-1n)*TCK/4n} 1.8)
+VA2 a2 0 PWL(0 1.8 {1n+(11.9n-1n)*TCK/4n} 1.8 {1n+(11.95n-1n)*TCK/4n} 0 {1n+(15.9n-1n)*TCK/4n} 0 {1n+(15.95n-1n)*TCK/4n} 1.8 {1n+(40n-1n)*TCK/4n} 1.8)
+VA1 a1 0 PWL(0 0 {1n+(3.9n-1n)*TCK/4n} 0 {1n+(3.95n-1n)*TCK/4n} 1.8 {1n+(11.9n-1n)*TCK/4n} 1.8 {1n+(11.95n-1n)*TCK/4n} 0 {1n+(15.9n-1n)*TCK/4n} 0 {1n+(15.95n-1n)*TCK/4n} 1.8 {1n+(40n-1n)*TCK/4n} 1.8)
+VA0 a0 0 PWL(0 1.8 {1n+(11.9n-1n)*TCK/4n} 1.8 {1n+(11.95n-1n)*TCK/4n} 1.8 {1n+(40n-1n)*TCK/4n} 1.8)
+VB3 b3 0 PWL(0 0 {1n+(40n-1n)*TCK/4n} 0)
+VB2 b2 0 PWL(0 0 {1n+(11.9n-1n)*TCK/4n} 0 {1n+(11.95n-1n)*TCK/4n} 1.8 {1n+(15.9n-1n)*TCK/4n} 1.8 {1n+(15.95n-1n)*TCK/4n} 0 {1n+(40n-1n)*TCK/4n} 0)
+VB1 b1 0 PWL(0 1.8 {1n+(3.9n-1n)*TCK/4n} 1.8 {1n+(3.95n-1n)*TCK/4n} 0 {1n+(11.9n-1n)*TCK/4n} 0 {1n+(11.95n-1n)*TCK/4n} 1.8 {1n+(15.9n-1n)*TCK/4n} 1.8 {1n+(15.95n-1n)*TCK/4n} 0 {1n+(40n-1n)*TCK/4n} 0)
+VB0 b0 0 PWL(0 1.8 {1n+(3.9n-1n)*TCK/4n} 1.8 {1n+(7.9n-1n)*TCK/4n} 1.8 {1n+(7.95n-1n)*TCK/4n} 0 {1n+(11.9n-1n)*TCK/4n} 0 {1n+(11.95n-1n)*TCK/4n} 0 {1n+(40n-1n)*TCK/4n} 0)
+VCIN cin 0 PWL(0 0 {1n+(9.4n-1n)*TCK/4n} 0 {1n+(9.45n-1n)*TCK/4n} 1.8 {1n+(13.4n-1n)*TCK/4n} 1.8 {1n+(13.45n-1n)*TCK/4n} 0 {1n+(21.4n-1n)*TCK/4n} 0 {1n+(21.45n-1n)*TCK/4n} 1.8 {1n+(40n-1n)*TCK/4n} 1.8)
+XTOP a0 a1 a2 a3 b0 b1 b2 b3 cin clk sum0 sum1 sum2 sum3 coutq vdd vss CLA4_REG
+.param tsetup=65p
+.param thold=0
+.tran 5p {1n+29n*TCK/4n}
+.meas tran tpd_s0 TRIG v(cin) VAL=0.9 TD={1n+20n*TCK/4n} RISE=1 TARG v(xtop.s0i) VAL=0.9 TD={1n+20n*TCK/4n} FALL=1
+.meas tran tpd_s1 TRIG v(clk) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1 TARG v(xtop.s1i) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1
+.meas tran tpd_s2 TRIG v(clk) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1 TARG v(xtop.s2i) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1
+.meas tran tpd_s3 TRIG v(clk) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1 TARG v(xtop.s3i) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1
+.meas tran tpd_co TRIG v(clk) VAL=0.9 TD={1n+21n*TCK/4n} FALL=1 TARG v(xtop.coi) VAL=0.9 TD={1n+21n*TCK/4n} RISE=1
+.meas tran tpd_max param='max(max(tpd_s0,tpd_s1),max(max(tpd_s2,tpd_s3),tpd_co))'
+.meas tran fmax_assign_hz param='1/(tpd_max+tsetup+thold)'
+.meas tran fmax_reg_hz param='1/(2*(tpd_max+tsetup))'
+* registered outputs one cycle after each vector (expected: V1 01000, V2 10000, V3 10000, V4 01111, V5 01111, V6 10000)
+.meas tran v1_q0 FIND v(sum0) AT={1n+6n*TCK/4n}
+.meas tran v1_q1 FIND v(sum1) AT={1n+6n*TCK/4n}
+.meas tran v1_q2 FIND v(sum2) AT={1n+6n*TCK/4n}
+.meas tran v1_q3 FIND v(sum3) AT={1n+6n*TCK/4n}
+.meas tran v1_qc FIND v(coutq) AT={1n+6n*TCK/4n}
+.meas tran v2_q0 FIND v(sum0) AT={1n+10n*TCK/4n}
+.meas tran v2_q1 FIND v(sum1) AT={1n+10n*TCK/4n}
+.meas tran v2_q2 FIND v(sum2) AT={1n+10n*TCK/4n}
+.meas tran v2_q3 FIND v(sum3) AT={1n+10n*TCK/4n}
+.meas tran v2_qc FIND v(coutq) AT={1n+10n*TCK/4n}
+.meas tran v3_q0 FIND v(sum0) AT={1n+14n*TCK/4n}
+.meas tran v3_q1 FIND v(sum1) AT={1n+14n*TCK/4n}
+.meas tran v3_q2 FIND v(sum2) AT={1n+14n*TCK/4n}
+.meas tran v3_q3 FIND v(sum3) AT={1n+14n*TCK/4n}
+.meas tran v3_qc FIND v(coutq) AT={1n+14n*TCK/4n}
+.meas tran v4_q0 FIND v(sum0) AT={1n+18n*TCK/4n}
+.meas tran v4_q1 FIND v(sum1) AT={1n+18n*TCK/4n}
+.meas tran v4_q2 FIND v(sum2) AT={1n+18n*TCK/4n}
+.meas tran v4_q3 FIND v(sum3) AT={1n+18n*TCK/4n}
+.meas tran v4_qc FIND v(coutq) AT={1n+18n*TCK/4n}
+.meas tran v5_q0 FIND v(sum0) AT={1n+22n*TCK/4n}
+.meas tran v5_q1 FIND v(sum1) AT={1n+22n*TCK/4n}
+.meas tran v5_q2 FIND v(sum2) AT={1n+22n*TCK/4n}
+.meas tran v5_q3 FIND v(sum3) AT={1n+22n*TCK/4n}
+.meas tran v5_qc FIND v(coutq) AT={1n+22n*TCK/4n}
+.meas tran v6_q0 FIND v(sum0) AT={1n+26n*TCK/4n}
+.meas tran v6_q1 FIND v(sum1) AT={1n+26n*TCK/4n}
+.meas tran v6_q2 FIND v(sum2) AT={1n+26n*TCK/4n}
+.meas tran v6_q3 FIND v(sum3) AT={1n+26n*TCK/4n}
+.meas tran v6_qc FIND v(coutq) AT={1n+26n*TCK/4n}
+* average power over 6 whole periods (edge 1 .. edge 7)
+.meas tran iavg AVG i(VDD) FROM={1n+4n*TCK/4n} TO={1n+28n*TCK/4n}
+.meas tran pavg_w param='-1.8*iavg'
+.meas tran pdp_j param='pavg_w*tpd_max'
+.control
+set noaskquit
+run
+set curplottitle="YourName-RollNo-PartI-Q10"
+plot v(clk) v(a0) v(b0) v(cin)
+plot v(clk) v(sum0) v(sum1) v(sum2) v(sum3) v(coutq)
+.endc
+.end

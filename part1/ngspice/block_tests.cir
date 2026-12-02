@@ -1,0 +1,51 @@
+* block_tests.cir : stand-alone functional test of every block of the 4-bit CLA (Part I, Q3)
+* run: ngspice block_tests.cir     (needs TSMC_180nm.txt and cla_lib.cir)
+* static gates : A toggles every 1 ns, B every 2 ns  -> all four input combinations in 4 ns
+* domino gates : clock period 1 ns (high = evaluate); G/P/CIN change only while the clock is low (precharge),
+*                every 1/2/4 ns -> all eight combinations in 8 ns
+.include "TSMC_180nm.txt"
+.include "cla_lib.cir"
+Vdd vdd 0 1.8
+Vss vss 0 0
+VA a 0 PULSE(0 1.8 1n 30p 30p 0.97n 2n)
+VB b 0 PULSE(0 1.8 2n 30p 30p 1.97n 4n)
+XINV  a yinv  vdd vss INV
+XNAND a b ynand vdd vss NAND2
+XAND  a b yand  vdd vss AND2
+XXOR  a b yxor  vdd vss XOR2
+XLD   a yld   vdd vss INV_LOAD
+* every static output drives one load inverter, like the sum bits
+XL1 yinv l1 vdd vss INV_LOAD
+XL2 ynand l2 vdd vss INV_LOAD
+XL3 yand l3 vdd vss INV_LOAD
+XL4 yxor l4 vdd vss INV_LOAD
+* ---- domino carry gates ----
+VCK ck 0 PULSE(0 1.8 0.5n 20p 20p 0.46n 1n)
+VG  g  0 PULSE(0 1.8 1.2n 20p 20p 0.98n 2n)
+VP  p  0 PULSE(0 1.8 2.2n 20p 20p 1.98n 4n)
+VCI ci 0 PULSE(0 1.8 4.2n 20p 20p 3.98n 8n)
+XC1 g p ci ck c1 vdd vss DOM_C1
+XC2 g p ci ck c2 vdd vss DOM_C2
+* C3 = G2 + P2.G10 + P2.P10.CIN : here G2=g, P2=p, G10=0, P10=1 -> c3 = g + p.ci (same truth table as C1)
+VZ zero 0 0
+XC3 g p zero vdd ci ck c3 vdd vss DOM_C3
+XC4 g p ci ck c4 vdd vss DOM_C4
+.control
+set noaskquit
+tran 2p 9n
+set curplottitle="YourName-RollNo-PartI-Q3-static"
+plot v(a) v(b)+2 v(yinv)+4 v(ynand)+6 v(yand)+8 v(yxor)+10
+set curplottitle="YourName-RollNo-PartI-Q3-domino"
+plot v(ck) v(g)+2 v(p)+4 v(ci)+6 v(c1)+8 v(c3)+10
+* sampled checks (middle of each state): expected values are in the report table
+meas tran x00 FIND v(yxor) AT=0.5n
+meas tran x10 FIND v(yxor) AT=1.5n
+meas tran x01 FIND v(yxor) AT=2.5n
+meas tran x11 FIND v(yxor) AT=3.5n
+meas tran n11 FIND v(ynand) AT=3.5n
+meas tran a11 FIND v(yand) AT=3.5n
+meas tran tinv_hl TRIG v(a) VAL=0.9 RISE=1 TARG v(yinv) VAL=0.9 FALL=1
+meas tran txor   TRIG v(a) VAL=0.9 RISE=1 TARG v(yxor) VAL=0.9 RISE=1
+meas tran tdom   TRIG v(ck) VAL=0.9 RISE=2 TARG v(c1) VAL=0.9 RISE=1
+.endc
+.end

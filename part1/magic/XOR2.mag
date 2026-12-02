@@ -1,0 +1,107 @@
+magic
+tech scmos
+timestamp 1764620000
+<< nwell >>
+rect -3 54 170 114
+<< metal1 >>
+rect 0 0 167 6
+rect 0 104 167 110
+<< m2contact >>
+rect 43 42 48 47
+rect 52 42 57 47
+rect 61 42 66 47
+rect 70 42 75 47
+rect 79 42 84 47
+rect 88 42 93 47
+rect 97 42 102 47
+rect 106 42 111 47
+rect 115 42 120 47
+rect 124 42 129 47
+rect 133 42 138 47
+rect 151 42 156 47
+rect 160 42 165 47
+rect 2 44 7 49
+rect 22 44 27 49
+rect 11 47 16 52
+rect 31 47 36 52
+<< metal2 >>
+rect 44 47 47 135
+rect 53 47 56 126
+rect 62 47 65 153
+rect 71 47 74 117
+rect 80 47 83 144
+rect 89 47 92 126
+rect 98 47 101 144
+rect 107 47 110 117
+rect 116 47 119 135
+rect 125 47 128 153
+rect 134 47 137 144
+rect 152 47 155 153
+rect 161 47 164 144
+rect 3 49 6 117
+rect 23 49 26 135
+rect 12 52 15 126
+rect 32 52 35 144
+rect 71 122 74 163
+rect 44 140 47 163
+rect 125 158 128 163
+<< m3contact >>
+rect 2 117 7 122
+rect 70 117 75 122
+rect 106 117 111 122
+rect 11 126 16 131
+rect 52 126 57 131
+rect 88 126 93 131
+rect 22 135 27 140
+rect 43 135 48 140
+rect 115 135 120 140
+rect 31 144 36 149
+rect 79 144 84 149
+rect 97 144 102 149
+rect 133 144 138 149
+rect 160 144 165 149
+rect 61 153 66 158
+rect 124 153 129 158
+rect 151 153 156 158
+<< metal3 >>
+rect 7 118 70 121
+rect 75 118 106 121
+rect 16 127 52 130
+rect 57 127 88 130
+rect 27 136 43 139
+rect 48 136 115 139
+rect 36 145 79 148
+rect 102 145 133 148
+rect 138 145 160 148
+rect 66 154 124 157
+rect 129 154 151 157
+use INV  XIA
+timestamp 1764620000
+transform 1 0 0 0 1 0
+box -3 0 23 114
+use INV  XIB
+timestamp 1764620000
+transform 1 0 20 0 1 0
+box -3 0 23 114
+use XOR2_CPL_CORE  XCORE
+timestamp 1764620000
+transform 1 0 40 0 1 0
+box -3 0 130 114
+<< labels >>
+rlabel metal1 1 1 2 5 0 VSS
+port 5 nsew
+rlabel metal1 1 105 2 109 0 VDD
+port 4 nsew
+rlabel metal3 56 119 57 120 0 A
+rlabel metal2 71 160 74 163 0 A
+port 1 nsew
+rlabel metal3 51 128 52 129 0 AB
+rlabel metal3 70 137 71 138 0 B
+rlabel metal2 44 160 47 163 0 B
+port 2 nsew
+rlabel metal3 57 146 58 147 0 BB
+rlabel metal3 108 155 109 156 0 Y
+rlabel metal2 125 160 128 163 0 Y
+port 3 nsew
+rlabel metal3 130 146 131 147 0 YB
+<< end >>
