@@ -1,0 +1,58 @@
+magic
+tech scmos
+timestamp 1764620000
+<< nwell >>
+rect -3 54 71 114
+<< metal1 >>
+rect 0 0 68 6
+rect 0 104 68 110
+<< m2contact >>
+rect 2 44 7 49
+rect 50 44 55 49
+rect 11 47 16 52
+rect 22 47 27 52
+rect 31 47 36 52
+rect 40 47 45 52
+rect 59 47 64 52
+<< metal2 >>
+rect 3 49 6 136
+rect 51 49 54 126
+rect 12 52 15 117
+rect 23 52 26 136
+rect 32 52 35 126
+rect 41 52 44 117
+rect 60 52 63 136
+<< m3contact >>
+rect 11 117 16 122
+rect 40 117 45 122
+rect 31 126 36 131
+rect 50 126 55 131
+<< metal3 >>
+rect 16 118 40 121
+rect 36 127 50 130
+use INV  XMI
+timestamp 1764620000
+transform 1 0 0 0 1 0
+box -3 0 23 114
+use NAND2  XN
+timestamp 1764620000
+transform 1 0 20 0 1 0
+box -3 0 31 114
+use INV  XI
+timestamp 1764620000
+transform 1 0 48 0 1 0
+box -3 0 23 114
+<< labels >>
+rlabel metal1 1 1 2 5 0 VSS
+port 5 nsew
+rlabel metal1 1 105 2 109 0 VDD
+port 4 nsew
+rlabel metal2 3 133 6 136 0 MODE
+port 2 nsew
+rlabel metal3 27 119 28 120 0 MODEB
+rlabel metal2 23 133 26 136 0 COLO
+port 1 nsew
+rlabel metal3 42 128 43 129 0 nb
+rlabel metal2 60 133 63 136 0 CIN1
+port 3 nsew
+<< end >>

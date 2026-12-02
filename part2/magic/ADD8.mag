@@ -1,0 +1,118 @@
+magic
+tech scmos
+timestamp 1764620000
+<< nwell >>
+rect -3 54 4963 114
+<< metal1 >>
+rect 0 0 4960 6
+rect 0 104 4960 110
+<< metal2 >>
+rect 44 236 47 252
+rect 71 236 74 252
+rect 487 236 490 252
+rect 573 236 576 252
+rect 600 236 603 252
+rect 977 236 980 252
+rect 1180 236 1183 252
+rect 1266 236 1269 252
+rect 1293 236 1296 252
+rect 1470 236 1473 242
+rect 1745 236 1748 252
+rect 1831 236 1834 252
+rect 1858 236 1861 252
+rect 2178 236 2181 252
+rect 2438 236 2441 252
+rect 2524 236 2527 252
+rect 2551 236 2554 252
+rect 2967 236 2970 252
+rect 3053 236 3056 252
+rect 3080 236 3083 252
+rect 3457 236 3460 252
+rect 3660 236 3663 252
+rect 3746 236 3749 252
+rect 3773 236 3776 252
+rect 3950 236 3953 242
+rect 4225 236 4228 252
+rect 4311 236 4314 252
+rect 4338 236 4341 252
+rect 4658 236 4661 252
+rect 4918 236 4921 252
+rect 1470 247 1473 252
+<< m3contact >>
+rect 1469 242 1474 247
+rect 3949 242 3954 247
+<< metal3 >>
+rect 1474 243 3949 246
+use CLA4_DOMINO_FULL  XLO
+timestamp 1764620000
+transform 1 0 0 0 1 0
+box -3 0 2483 239
+use CLA4_DOMINO_FULL  XHI
+timestamp 1764620000
+transform 1 0 2480 0 1 0
+box -3 0 2483 239
+<< labels >>
+rlabel metal1 1 1 2 5 0 VSS
+port 31 nsew
+rlabel metal1 1 105 2 109 0 VDD
+port 30 nsew
+rlabel metal2 71 249 74 252 0 A0
+port 1 nsew
+rlabel metal2 44 249 47 252 0 B0
+port 9 nsew
+rlabel metal3 2711 244 2712 245 0 CLKD
+rlabel metal2 1470 249 1473 252 0 CLKD
+port 19 nsew
+rlabel metal2 977 249 980 252 0 CIN0
+port 17 nsew
+rlabel metal2 487 249 490 252 0 S0
+port 20 nsew
+rlabel metal2 600 249 603 252 0 A1
+port 2 nsew
+rlabel metal2 573 249 576 252 0 B1
+port 10 nsew
+rlabel metal2 1180 249 1183 252 0 S1
+port 21 nsew
+rlabel metal2 1293 249 1296 252 0 A2
+port 3 nsew
+rlabel metal2 1266 249 1269 252 0 B2
+port 11 nsew
+rlabel metal2 1745 249 1748 252 0 S2
+port 22 nsew
+rlabel metal2 1858 249 1861 252 0 A3
+port 4 nsew
+rlabel metal2 1831 249 1834 252 0 B3
+port 12 nsew
+rlabel metal2 2178 249 2181 252 0 COLO
+port 28 nsew
+rlabel metal2 2438 249 2441 252 0 S3
+port 23 nsew
+rlabel metal2 2551 249 2554 252 0 A4
+port 5 nsew
+rlabel metal2 2524 249 2527 252 0 B4
+port 13 nsew
+rlabel metal2 3457 249 3460 252 0 CIN1
+port 18 nsew
+rlabel metal2 2967 249 2970 252 0 S4
+port 24 nsew
+rlabel metal2 3080 249 3083 252 0 A5
+port 6 nsew
+rlabel metal2 3053 249 3056 252 0 B5
+port 14 nsew
+rlabel metal2 3660 249 3663 252 0 S5
+port 25 nsew
+rlabel metal2 3773 249 3776 252 0 A6
+port 7 nsew
+rlabel metal2 3746 249 3749 252 0 B6
+port 15 nsew
+rlabel metal2 4225 249 4228 252 0 S6
+port 26 nsew
+rlabel metal2 4338 249 4341 252 0 A7
+port 8 nsew
+rlabel metal2 4311 249 4314 252 0 B7
+port 16 nsew
+rlabel metal2 4658 249 4661 252 0 COHI
+port 29 nsew
+rlabel metal2 4918 249 4921 252 0 S7
+port 27 nsew
+<< end >>

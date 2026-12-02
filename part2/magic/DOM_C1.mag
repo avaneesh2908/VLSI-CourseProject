@@ -1,0 +1,84 @@
+magic
+tech scmos
+timestamp 1764620000
+<< nwell >>
+rect -3 54 150 114
+<< metal1 >>
+rect 0 0 147 6
+rect 0 104 147 110
+<< m2contact >>
+rect 32 42 37 47
+rect 41 42 46 47
+rect 50 42 55 47
+rect 59 42 64 47
+rect 68 42 73 47
+rect 77 42 82 47
+rect 86 42 91 47
+rect 104 42 109 47
+rect 113 42 118 47
+rect 122 42 127 47
+rect 131 42 136 47
+rect 2 44 7 49
+rect 11 47 16 52
+<< metal2 >>
+rect 33 47 36 135
+rect 42 47 45 144
+rect 51 47 54 154
+rect 60 47 63 117
+rect 69 47 72 154
+rect 78 47 81 154
+rect 87 47 90 144
+rect 105 47 108 135
+rect 114 47 117 117
+rect 123 47 126 117
+rect 132 47 135 126
+rect 3 49 6 117
+rect 12 52 15 126
+rect 12 131 15 154
+rect 33 140 36 154
+<< m3contact >>
+rect 2 117 7 122
+rect 59 117 64 122
+rect 113 117 118 122
+rect 122 117 127 122
+rect 11 126 16 131
+rect 131 126 136 131
+rect 32 135 37 140
+rect 104 135 109 140
+rect 41 144 46 149
+rect 86 144 91 149
+<< metal3 >>
+rect 7 118 59 121
+rect 64 118 113 121
+rect 118 118 122 121
+rect 16 127 131 130
+rect 37 136 104 139
+rect 46 145 86 148
+use INV  Xout
+timestamp 1764620000
+transform 1 0 0 0 1 0
+box -3 0 23 114
+use DOM_AO21_CORE  XDYN
+timestamp 1764620000
+transform 1 0 20 0 1 0
+box -3 0 130 114
+<< labels >>
+rlabel metal1 1 1 2 5 0 VSS
+port 7 nsew
+rlabel metal1 1 105 2 109 0 VDD
+port 6 nsew
+rlabel metal3 64 119 65 120 0 d
+rlabel metal3 73 128 74 129 0 C1
+rlabel metal2 12 151 15 154 0 C1
+port 5 nsew
+rlabel metal3 70 137 71 138 0 CLK
+rlabel metal2 33 151 36 154 0 CLK
+port 4 nsew
+rlabel metal3 65 146 66 147 0 foot
+rlabel metal2 51 151 54 154 0 G0
+port 1 nsew
+rlabel metal2 69 151 72 154 0 CIN
+port 3 nsew
+rlabel metal2 78 151 81 154 0 P0
+port 2 nsew
+<< end >>

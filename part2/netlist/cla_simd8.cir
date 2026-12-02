@@ -1,0 +1,420 @@
+* =====================================================================
+*  cla_simd8.cir  --  ONE STANDALONE FILE
+*  Registered domino + CPL 4-bit CLA (your design)  +  SIMD-reconfigurable 8-bit adder
+*  Run:   ngspice cla_simd8.cir        (needs TSMC_180nm.txt in the same folder)
+*  Results (maxerr = 0 means PASS; tpd, power, EDP, penalties) are printed by the
+*  .meas lines after the run; the .control block only runs and plots.
+*  Sections: [1] your cells  [2] SIMD cells  [3] testbench
+* =====================================================================
+* ----------------------------- [1] your design -----------------------------
+* Registered 4-bit Domino CLA (CPL XOR) : input flip-flops on a,b ; output flip-flops on sum,cout
+* Domino carry generation + static-CMOS AND/NAND/INV + CPL (pass-transistor) XOR2
+* CLK = 0 : precharge, CLK = 1 : evaluate
+.include "TSMC_180nm.txt"
+
+.param VDDVAL=1.8
+.param LCH=0.18u
+.param WN=1.8u
+.param WP=3.6u
+.param WKEEP=0.45u
+
+* ---------- Static CMOS basic gates ----------
+.subckt INV A Y VDD VSS
+M1 Y A VSS VSS CMOSN W={WN} L={LCH}
+M2 Y A VDD VDD CMOSP W={WP} L={LCH}
+.ends INV
+
+.subckt NAND2 A B Y VDD VSS
+M1 Y A n1 VSS CMOSN W={WN} L={LCH}
+M2 n1 B VSS VSS CMOSN W={WN} L={LCH}
+M3 Y A VDD VDD CMOSP W={WP} L={LCH}
+M4 Y B VDD VDD CMOSP W={WP} L={LCH}
+.ends NAND2
+
+.subckt AND2 A B Y VDD VSS
+Xn A B nbar VDD VSS NAND2
+Xi nbar Y VDD VSS INV
+.ends AND2
+
+* ---------- CPL XOR2 (complementary pass-transistor logic) ----------
+* Y  = A xor B   (pass: A=0 -> B, A=1 -> /B)
+* YB = A xnor B
+* Cross-coupled weak PMOS restore the full logic-high level lost across the NMOS pass gates
+.subckt XOR2 A B Y VDD VSS
+XIA A AB VDD VSS INV
+XIB B BB VDD VSS INV
+MXY0 Y AB B VSS CMOSN W={WN} L={LCH}
+MXY1 Y A BB VSS CMOSN W={WN} L={LCH}
+MXB0 YB AB BB VSS CMOSN W={WN} L={LCH}
+MXB1 YB A B VSS CMOSN W={WN} L={LCH}
+MPY Y YB VDD VDD CMOSP W={WKEEP} L={LCH}
+MPYB YB Y VDD VDD CMOSP W={WKEEP} L={LCH}
+.ends XOR2
+
+* ---------- Domino carry stages ----------
+* C1 = G0 + P0*Cin
+.subckt DOM_C1 G0 P0 CIN CLK C1 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C1 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg0 d G0 foot VSS CMOSN W={WN} L={LCH}
+Mp0 n1 P0 foot VSS CMOSN W={WN} L={LCH}
+Mcin d CIN n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C1 VDD VSS INV
+.ends DOM_C1
+
+* C2 = G10 + P10*Cin
+.subckt DOM_C2 G10 P10 CIN CLK C2 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C2 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg d G10 foot VSS CMOSN W={WN} L={LCH}
+Mp n1 P10 foot VSS CMOSN W={WN} L={LCH}
+Mc d CIN n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C2 VDD VSS INV
+.ends DOM_C2
+
+* C3 = G2 + P2*G10 + P2*P10*Cin
+.subckt DOM_C3 G2 P2 G10 P10 CIN CLK C3 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C3 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg2 d G2 foot VSS CMOSN W={WN} L={LCH}
+Mp2 n2 P2 foot VSS CMOSN W={WN} L={LCH}
+Mg10 d G10 n2 VSS CMOSN W={WN} L={LCH}
+Mp2b n3 P2 foot VSS CMOSN W={WN} L={LCH}
+Mp10 n4 P10 n3 VSS CMOSN W={WN} L={LCH}
+Mcin d CIN n4 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C3 VDD VSS INV
+.ends DOM_C3
+
+* C4 = G32 + P32*C2
+.subckt DOM_C4 G32 P32 C2 CLK C4 VDD VSS
+Mpre d CLK VDD VDD CMOSP W={WP} L={LCH}
+Mkeep d C4 VDD VDD CMOSP W={WKEEP} L={LCH}
+Mg d G32 foot VSS CMOSN W={WN} L={LCH}
+Mp n1 P32 foot VSS CMOSN W={WN} L={LCH}
+Mc d C2 n1 VSS CMOSN W={WN} L={LCH}
+Mfoot foot CLK VSS VSS CMOSN W={WN} L={LCH}
+Xout d C4 VDD VSS INV
+.ends DOM_C4
+
+* ---------- Complete 4-bit CLA ----------
+.subckt CLA4_DOMINO_FULL A0 A1 A2 A3 B0 B1 B2 B3 CIN CLK S0 S1 S2 S3 COUT VDD VSS
+XP0 A0 B0 P0 VDD VSS XOR2
+XP1 A1 B1 P1 VDD VSS XOR2
+XP2 A2 B2 P2 VDD VSS XOR2
+XP3 A3 B3 P3 VDD VSS XOR2
+XG0 A0 B0 G0 VDD VSS AND2
+XG1 A1 B1 G1 VDD VSS AND2
+XG2 A2 B2 G2 VDD VSS AND2
+XG3 A3 B3 G3 VDD VSS AND2
+XP10 P1 P0 P10 VDD VSS AND2
+XP32 P3 P2 P32 VDD VSS AND2
+
+* G10 = G1 + P1*G0
+XPG10 P1 G0 t10 VDD VSS AND2
+XNG1 G1 G1N VDD VSS INV
+XNT10 t10 t10N VDD VSS INV
+XNG10 G1N t10N G10 VDD VSS NAND2
+
+* G32 = G3 + P3*G2
+XPG32 P3 G2 t32 VDD VSS AND2
+XNG3 G3 G3N VDD VSS INV
+XNT32 t32 t32N VDD VSS INV
+XNG32 G3N t32N G32 VDD VSS NAND2
+
+* Domino carry network
+XC1 G0 P0 CIN CLK C1 VDD VSS DOM_C1
+XC2 G10 P10 CIN CLK C2 VDD VSS DOM_C2
+XC3 G2 P2 G10 P10 CIN CLK C3 VDD VSS DOM_C3
+XC4 G32 P32 C2 CLK COUT VDD VSS DOM_C4
+
+* Sum generation (CPL XOR)
+XS0 P0 CIN S0 VDD VSS XOR2
+XS1 P1 C1 S1 VDD VSS XOR2
+XS2 P2 C2 S2 VDD VSS XOR2
+XS3 P3 C3 S3 VDD VSS XOR2
+.ends CLA4_DOMINO_FULL
+
+
+* ---------- Rising-edge D flip-flop (transmission-gate master-slave) ----------
+.subckt DFF D CLK Q VDD VSS
+XCI CLK CLKB VDD VSS INV
+* master latch: transparent when CLK=0
+MTN1 m1 CLKB D VSS CMOSN W={WN} L={LCH}
+MTP1 m1 CLK  D VDD CMOSP W={WP} L={LCH}
+XIM1 m1 m2 VDD VSS INV
+XIM2 m2 m3 VDD VSS INV
+MFN1 m1 CLK  m3 VSS CMOSN W={WN} L={LCH}
+MFP1 m1 CLKB m3 VDD CMOSP W={WP} L={LCH}
+* slave latch: transparent when CLK=1
+MTN2 s1 CLK  m2 VSS CMOSN W={WN} L={LCH}
+MTP2 s1 CLKB m2 VDD CMOSP W={WP} L={LCH}
+XIS1 s1 Q VDD VSS INV
+XIS2 Q s3 VDD VSS INV
+MSN s1 CLKB s3 VSS CMOSN W={WN} L={LCH}
+MSP s1 CLK  s3 VDD CMOSP W={WP} L={LCH}
+.ends DFF
+
+* Load inverter on each sum bit: Wp/Wn = 20 lambda / 10 lambda (lambda = 0.09u)
+.subckt INV_LOAD IN OUT VDD VSS
+MLN OUT IN VSS VSS CMOSN W=0.9u L=0.18u
+MLP OUT IN VDD VDD CMOSP W=1.8u L=0.18u
+.ends INV_LOAD
+
+* ---------- Registered CLA (Fig. 1 of the project) ----------
+* a, b are registered at the rising CLK edge; sum, cout are registered at the next rising edge.
+* The domino adder is clocked with CLKB (precharge while CLK=1, evaluate while CLK=0) so that
+* the input flip-flops change during precharge and never disturb an evaluating domino stage.
+.subckt CLA4_REG A0 A1 A2 A3 B0 B1 B2 B3 CIN CLK SUM0 SUM1 SUM2 SUM3 COUTQ VDD VSS
+XCKB CLK CLKB VDD VSS INV
+* input registers
+XFA0 A0 CLK QA0 VDD VSS DFF
+XFA1 A1 CLK QA1 VDD VSS DFF
+XFA2 A2 CLK QA2 VDD VSS DFF
+XFA3 A3 CLK QA3 VDD VSS DFF
+XFB0 B0 CLK QB0 VDD VSS DFF
+XFB1 B1 CLK QB1 VDD VSS DFF
+XFB2 B2 CLK QB2 VDD VSS DFF
+XFB3 B3 CLK QB3 VDD VSS DFF
+* combinational adder
+XADD QA0 QA1 QA2 QA3 QB0 QB1 QB2 QB3 CIN CLKB S0I S1I S2I S3I COI VDD VSS CLA4_DOMINO_FULL
+* load inverters on the adder sum bits (delete these 4 lines to remove the load)
+XL0 S0I L0 VDD VSS INV_LOAD
+XL1 S1I L1 VDD VSS INV_LOAD
+XL2 S2I L2 VDD VSS INV_LOAD
+XL3 S3I L3 VDD VSS INV_LOAD
+* output registers
+XFS0 S0I CLK SUM0 VDD VSS DFF
+XFS1 S1I CLK SUM1 VDD VSS DFF
+XFS2 S2I CLK SUM2 VDD VSS DFF
+XFS3 S3I CLK SUM3 VDD VSS DFF
+XFCO COI CLK COUTQ VDD VSS DFF
+.ends CLA4_REG
+* =====================================================================
+*  PART II : SIMD-reconfigurable 8-bit adder cells
+*  Two 4-bit domino CLA cores; the carry between them is brought OUT (COLO)
+*  and IN (CIN1) so the caller chooses what sits in between:
+*     baseline : COLO and CIN1 are the same net (direct wire)
+*     SIMD     : carry-gating cell   MODE=0 -> CIN1=COLO (8-bit adder)
+*                                    MODE=1 -> CIN1=0    (two 4-bit adders)
+* =====================================================================
+.subckt ADD8 A0 A1 A2 A3 A4 A5 A6 A7 B0 B1 B2 B3 B4 B5 B6 B7
++ CIN0 CIN1 CLKD S0 S1 S2 S3 S4 S5 S6 S7 COLO COHI VDD VSS
+XLO A0 A1 A2 A3 B0 B1 B2 B3 CIN0 CLKD S0 S1 S2 S3 COLO VDD VSS CLA4_DOMINO_FULL
+XHI A4 A5 A6 A7 B4 B5 B6 B7 CIN1 CLKD S4 S5 S6 S7 COHI VDD VSS CLA4_DOMINO_FULL
+.ends ADD8
+
+* carry gate, version 1 : transmission gate + NMOS clamp
+.subckt CGATE_TG COLO MODE CIN1 VDD VSS
+XMI MODE MODEB VDD VSS INV
+MNTG CIN1 MODEB COLO VSS CMOSN W={WN} L={LCH}
+MPTG CIN1 MODE  COLO VDD CMOSP W={WP} L={LCH}
+MCLP CIN1 MODE  VSS  VSS CMOSN W={WN} L={LCH}
+.ends CGATE_TG
+
+* carry gate, version 2 : static AND (NAND2 + INV).  To use it, replace CGATE_TG by
+* CGATE_AND on the XGm0 / XGm1 lines of the testbench.
+.subckt CGATE_AND COLO MODE CIN1 VDD VSS
+XMI MODE MODEB VDD VSS INV
+XN  COLO MODEB nb VDD VSS NAND2
+XI  nb CIN1 VDD VSS INV
+.ends CGATE_AND
+
+* registered 8-bit adder: input DFFs on A,B; output DFFs on sums and both carries.
+* Domino core clocked with CLKB (precharge while CLK=1, evaluate while CLK=0).
+* CIN0 is not registered: change it while CLK is high.
+.subckt ADDREG8 A0 A1 A2 A3 A4 A5 A6 A7 B0 B1 B2 B3 B4 B5 B6 B7
++ CIN0 CIN1 CLK
++ SUM0 SUM1 SUM2 SUM3 SUM4 SUM5 SUM6 SUM7 COLOQ COHIQ
++ COLO COHI S0I S1I S2I S3I S4I S5I S6I S7I CLKB VDD VSS
+XCKB CLK CLKB VDD VSS INV
+XFA0 A0 CLK QA0 VDD VSS DFF
+XFA1 A1 CLK QA1 VDD VSS DFF
+XFA2 A2 CLK QA2 VDD VSS DFF
+XFA3 A3 CLK QA3 VDD VSS DFF
+XFA4 A4 CLK QA4 VDD VSS DFF
+XFA5 A5 CLK QA5 VDD VSS DFF
+XFA6 A6 CLK QA6 VDD VSS DFF
+XFA7 A7 CLK QA7 VDD VSS DFF
+XFB0 B0 CLK QB0 VDD VSS DFF
+XFB1 B1 CLK QB1 VDD VSS DFF
+XFB2 B2 CLK QB2 VDD VSS DFF
+XFB3 B3 CLK QB3 VDD VSS DFF
+XFB4 B4 CLK QB4 VDD VSS DFF
+XFB5 B5 CLK QB5 VDD VSS DFF
+XFB6 B6 CLK QB6 VDD VSS DFF
+XFB7 B7 CLK QB7 VDD VSS DFF
+XADD QA0 QA1 QA2 QA3 QA4 QA5 QA6 QA7 QB0 QB1 QB2 QB3 QB4 QB5 QB6 QB7
++ CIN0 CIN1 CLKB S0I S1I S2I S3I S4I S5I S6I S7I COLO COHI VDD VSS ADD8
+XFS0 S0I CLK SUM0 VDD VSS DFF
+XFS1 S1I CLK SUM1 VDD VSS DFF
+XFS2 S2I CLK SUM2 VDD VSS DFF
+XFS3 S3I CLK SUM3 VDD VSS DFF
+XFS4 S4I CLK SUM4 VDD VSS DFF
+XFS5 S5I CLK SUM5 VDD VSS DFF
+XFS6 S6I CLK SUM6 VDD VSS DFF
+XFS7 S7I CLK SUM7 VDD VSS DFF
+XFCL COLO CLK COLOQ VDD VSS DFF
+XFCH COHI CLK COHIQ VDD VSS DFF
+.ends ADDREG8
+
+* =====================================================================
+*  TESTBENCH  (baseline vs SIMD mode 0 vs SIMD mode 1, identical stimulus)
+*  Change the clock period here (everything else follows):
+.param TCK=4n
+* CLK rises at 1n + k*TCK.  A,B change TCK/4 before edge k (CLK low, flops opaque);
+* CIN0 changes TCK/4 after edge k (CLK high = precharge).  Vector k is registered at edge k+1.
+* =====================================================================
+.option reltol=1e-3 abstol=1e-12 gmin=1e-12 itl4=100
+Vss vss 0 0
+Vsup_b vdd_b 0 {VDDVAL}
+Vsup_m0 vdd_m0 0 {VDDVAL}
+Vsup_m1 vdd_m1 0 {VDDVAL}
+VMODE0 mode0 0 0
+VMODE1 mode1 0 {VDDVAL}
+VCLK clk 0 PULSE(0 {VDDVAL} 1n 50p 50p {TCK/2-50p} {TCK})
+
+* stimulus: vectors (A,B,CIN0) = (FF,00,0) (FF,00,1) (55,AA,0) (55,AA,1) (0F,01,1) (F0,10,0) (A5,5A,1) (3C,C3,1) (7F,01,0) (80,80,0) (FF,FF,1) (12,34,0) (00,00,0)
+VA0 a0 0 PWL(0 1.8 {1n+5*TCK-TCK/4} 1.8 {1n+5*TCK-TCK/4+50p} 0 {1n+6*TCK-TCK/4} 0 {1n+6*TCK-TCK/4+50p} 1.8 {1n+7*TCK-TCK/4} 1.8 {1n+7*TCK-TCK/4+50p} 0 {1n+8*TCK-TCK/4} 0 {1n+8*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB0 b0 0 PWL(0 0 {1n+4*TCK-TCK/4} 0 {1n+4*TCK-TCK/4+50p} 1.8 {1n+5*TCK-TCK/4} 1.8 {1n+5*TCK-TCK/4+50p} 0 {1n+7*TCK-TCK/4} 0 {1n+7*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VA1 a1 0 PWL(0 1.8 {1n+2*TCK-TCK/4} 1.8 {1n+2*TCK-TCK/4+50p} 0 {1n+4*TCK-TCK/4} 0 {1n+4*TCK-TCK/4+50p} 1.8 {1n+5*TCK-TCK/4} 1.8 {1n+5*TCK-TCK/4+50p} 0 {1n+8*TCK-TCK/4} 0 {1n+8*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+12*TCK-TCK/4} 1.8 {1n+12*TCK-TCK/4+50p} 0)
+VB1 b1 0 PWL(0 0 {1n+2*TCK-TCK/4} 0 {1n+2*TCK-TCK/4+50p} 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+6*TCK-TCK/4} 0 {1n+6*TCK-TCK/4+50p} 1.8 {1n+8*TCK-TCK/4} 1.8 {1n+8*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VA2 a2 0 PWL(0 1.8 {1n+5*TCK-TCK/4} 1.8 {1n+5*TCK-TCK/4+50p} 0 {1n+6*TCK-TCK/4} 0 {1n+6*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB2 b2 0 PWL(0 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+12*TCK-TCK/4} 1.8 {1n+12*TCK-TCK/4+50p} 0)
+VA3 a3 0 PWL(0 1.8 {1n+2*TCK-TCK/4} 1.8 {1n+2*TCK-TCK/4+50p} 0 {1n+4*TCK-TCK/4} 0 {1n+4*TCK-TCK/4+50p} 1.8 {1n+5*TCK-TCK/4} 1.8 {1n+5*TCK-TCK/4+50p} 0 {1n+7*TCK-TCK/4} 0 {1n+7*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB3 b3 0 PWL(0 0 {1n+2*TCK-TCK/4} 0 {1n+2*TCK-TCK/4+50p} 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+6*TCK-TCK/4} 0 {1n+6*TCK-TCK/4+50p} 1.8 {1n+7*TCK-TCK/4} 1.8 {1n+7*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VA4 a4 0 PWL(0 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+5*TCK-TCK/4} 0 {1n+5*TCK-TCK/4+50p} 1.8 {1n+6*TCK-TCK/4} 1.8 {1n+6*TCK-TCK/4+50p} 0 {1n+7*TCK-TCK/4} 0 {1n+7*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+12*TCK-TCK/4} 1.8 {1n+12*TCK-TCK/4+50p} 0)
+VB4 b4 0 PWL(0 0 {1n+5*TCK-TCK/4} 0 {1n+5*TCK-TCK/4+50p} 1.8 {1n+7*TCK-TCK/4} 1.8 {1n+7*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+12*TCK-TCK/4} 1.8 {1n+12*TCK-TCK/4+50p} 0)
+VA5 a5 0 PWL(0 1.8 {1n+2*TCK-TCK/4} 1.8 {1n+2*TCK-TCK/4+50p} 0 {1n+5*TCK-TCK/4} 0 {1n+5*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB5 b5 0 PWL(0 0 {1n+2*TCK-TCK/4} 0 {1n+2*TCK-TCK/4+50p} 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+12*TCK-TCK/4} 1.8 {1n+12*TCK-TCK/4+50p} 0)
+VA6 a6 0 PWL(0 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+5*TCK-TCK/4} 0 {1n+5*TCK-TCK/4+50p} 1.8 {1n+6*TCK-TCK/4} 1.8 {1n+6*TCK-TCK/4+50p} 0 {1n+8*TCK-TCK/4} 0 {1n+8*TCK-TCK/4+50p} 1.8 {1n+9*TCK-TCK/4} 1.8 {1n+9*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB6 b6 0 PWL(0 0 {1n+6*TCK-TCK/4} 0 {1n+6*TCK-TCK/4+50p} 1.8 {1n+8*TCK-TCK/4} 1.8 {1n+8*TCK-TCK/4+50p} 0 {1n+10*TCK-TCK/4} 0 {1n+10*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VA7 a7 0 PWL(0 1.8 {1n+2*TCK-TCK/4} 1.8 {1n+2*TCK-TCK/4+50p} 0 {1n+5*TCK-TCK/4} 0 {1n+5*TCK-TCK/4+50p} 1.8 {1n+7*TCK-TCK/4} 1.8 {1n+7*TCK-TCK/4+50p} 0 {1n+9*TCK-TCK/4} 0 {1n+9*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VB7 b7 0 PWL(0 0 {1n+2*TCK-TCK/4} 0 {1n+2*TCK-TCK/4+50p} 1.8 {1n+4*TCK-TCK/4} 1.8 {1n+4*TCK-TCK/4+50p} 0 {1n+7*TCK-TCK/4} 0 {1n+7*TCK-TCK/4+50p} 1.8 {1n+8*TCK-TCK/4} 1.8 {1n+8*TCK-TCK/4+50p} 0 {1n+9*TCK-TCK/4} 0 {1n+9*TCK-TCK/4+50p} 1.8 {1n+11*TCK-TCK/4} 1.8 {1n+11*TCK-TCK/4+50p} 0)
+VCIN cin 0 PWL(0 0 {1n+1*TCK+TCK/4} 0 {1n+1*TCK+TCK/4+50p} 1.8 {1n+2*TCK+TCK/4} 1.8 {1n+2*TCK+TCK/4+50p} 0 {1n+3*TCK+TCK/4} 0 {1n+3*TCK+TCK/4+50p} 1.8 {1n+5*TCK+TCK/4} 1.8 {1n+5*TCK+TCK/4+50p} 0 {1n+6*TCK+TCK/4} 0 {1n+6*TCK+TCK/4+50p} 1.8 {1n+8*TCK+TCK/4} 1.8 {1n+8*TCK+TCK/4+50p} 0 {1n+10*TCK+TCK/4} 0 {1n+10*TCK+TCK/4+50p} 1.8 {1n+11*TCK+TCK/4} 1.8 {1n+11*TCK+TCK/4+50p} 0)
+
+* expected results as numbers: bits 0-7 = sum, 256 = COHI, 512 = COLO
+VEXP0 exp0 0 PWL(0 255 {1n+2*TCK} 255 {1n+2*TCK+50p} 768 {1n+3*TCK} 768 {1n+3*TCK+50p} 255 {1n+4*TCK} 255 {1n+4*TCK+50p} 768 {1n+5*TCK} 768 {1n+5*TCK+50p} 529 {1n+6*TCK} 529 {1n+6*TCK+50p} 256 {1n+7*TCK} 256 {1n+7*TCK+50p} 768 {1n+9*TCK} 768 {1n+9*TCK+50p} 640 {1n+10*TCK} 640 {1n+10*TCK+50p} 256 {1n+11*TCK} 256 {1n+11*TCK+50p} 1023 {1n+12*TCK} 1023 {1n+12*TCK+50p} 70 {1n+13*TCK} 70 {1n+13*TCK+50p} 0)
+VEXP1 exp1 0 PWL(0 255 {1n+2*TCK} 255 {1n+2*TCK+50p} 752 {1n+3*TCK} 752 {1n+3*TCK+50p} 255 {1n+4*TCK} 255 {1n+4*TCK+50p} 752 {1n+5*TCK} 752 {1n+5*TCK+50p} 513 {1n+6*TCK} 513 {1n+6*TCK+50p} 256 {1n+7*TCK} 256 {1n+7*TCK+50p} 752 {1n+9*TCK} 752 {1n+9*TCK+50p} 624 {1n+10*TCK} 624 {1n+10*TCK+50p} 256 {1n+11*TCK} 256 {1n+11*TCK+50p} 1007 {1n+12*TCK} 1007 {1n+12*TCK+50p} 70 {1n+13*TCK} 70 {1n+13*TCK+50p} 0)
+VSTB stb 0 PULSE(0 1 {1n+2*TCK+0.2*TCK} 10p 10p {0.1*TCK} {TCK})   
+* strobe mid-high-phase, from vector 1 on
+
+* ---------------- DUT b ----------------
+* baseline: CIN1 and COLO are the same net (no gating cell)
+XDb a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin colo_b clk
++ sum0_b sum1_b sum2_b sum3_b sum4_b sum5_b sum6_b sum7_b cql_b cqh_b
++ colo_b cohi_b si0_b si1_b si2_b si3_b si4_b si5_b si6_b si7_b clkb_b vdd_b vss ADDREG8
+XL0_b si0_b ld0_b vdd_b vss INV_LOAD
+XL1_b si1_b ld1_b vdd_b vss INV_LOAD
+XL2_b si2_b ld2_b vdd_b vss INV_LOAD
+XL3_b si3_b ld3_b vdd_b vss INV_LOAD
+XL4_b si4_b ld4_b vdd_b vss INV_LOAD
+XL5_b si5_b ld5_b vdd_b vss INV_LOAD
+XL6_b si6_b ld6_b vdd_b vss INV_LOAD
+XL7_b si7_b ld7_b vdd_b vss INV_LOAD
+Bobs_b obs_b 0 V = (v(sum0_b)>0.9)*1 + (v(sum1_b)>0.9)*2 + (v(sum2_b)>0.9)*4 + (v(sum3_b)>0.9)*8 + (v(sum4_b)>0.9)*16 + (v(sum5_b)>0.9)*32 + (v(sum6_b)>0.9)*64 + (v(sum7_b)>0.9)*128 + (v(cqh_b)>0.9)*256 + (v(cql_b)>0.9)*512
+Berr_b err_b 0 V = abs(v(obs_b)-v(exp0))*(v(stb)>0.5)
+
+* ---------------- DUT m0 ----------------
+XGm0 colo_m0 mode0 cin1_m0 vdd_m0 vss CGATE_TG
+XDm0 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin cin1_m0 clk
++ sum0_m0 sum1_m0 sum2_m0 sum3_m0 sum4_m0 sum5_m0 sum6_m0 sum7_m0 cql_m0 cqh_m0
++ colo_m0 cohi_m0 si0_m0 si1_m0 si2_m0 si3_m0 si4_m0 si5_m0 si6_m0 si7_m0 clkb_m0 vdd_m0 vss ADDREG8
+XL0_m0 si0_m0 ld0_m0 vdd_m0 vss INV_LOAD
+XL1_m0 si1_m0 ld1_m0 vdd_m0 vss INV_LOAD
+XL2_m0 si2_m0 ld2_m0 vdd_m0 vss INV_LOAD
+XL3_m0 si3_m0 ld3_m0 vdd_m0 vss INV_LOAD
+XL4_m0 si4_m0 ld4_m0 vdd_m0 vss INV_LOAD
+XL5_m0 si5_m0 ld5_m0 vdd_m0 vss INV_LOAD
+XL6_m0 si6_m0 ld6_m0 vdd_m0 vss INV_LOAD
+XL7_m0 si7_m0 ld7_m0 vdd_m0 vss INV_LOAD
+Bobs_m0 obs_m0 0 V = (v(sum0_m0)>0.9)*1 + (v(sum1_m0)>0.9)*2 + (v(sum2_m0)>0.9)*4 + (v(sum3_m0)>0.9)*8 + (v(sum4_m0)>0.9)*16 + (v(sum5_m0)>0.9)*32 + (v(sum6_m0)>0.9)*64 + (v(sum7_m0)>0.9)*128 + (v(cqh_m0)>0.9)*256 + (v(cql_m0)>0.9)*512
+Berr_m0 err_m0 0 V = abs(v(obs_m0)-v(exp0))*(v(stb)>0.5)
+
+* ---------------- DUT m1 ----------------
+XGm1 colo_m1 mode1 cin1_m1 vdd_m1 vss CGATE_TG
+XDm1 a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7 cin cin1_m1 clk
++ sum0_m1 sum1_m1 sum2_m1 sum3_m1 sum4_m1 sum5_m1 sum6_m1 sum7_m1 cql_m1 cqh_m1
++ colo_m1 cohi_m1 si0_m1 si1_m1 si2_m1 si3_m1 si4_m1 si5_m1 si6_m1 si7_m1 clkb_m1 vdd_m1 vss ADDREG8
+XL0_m1 si0_m1 ld0_m1 vdd_m1 vss INV_LOAD
+XL1_m1 si1_m1 ld1_m1 vdd_m1 vss INV_LOAD
+XL2_m1 si2_m1 ld2_m1 vdd_m1 vss INV_LOAD
+XL3_m1 si3_m1 ld3_m1 vdd_m1 vss INV_LOAD
+XL4_m1 si4_m1 ld4_m1 vdd_m1 vss INV_LOAD
+XL5_m1 si5_m1 ld5_m1 vdd_m1 vss INV_LOAD
+XL6_m1 si6_m1 ld6_m1 vdd_m1 vss INV_LOAD
+XL7_m1 si7_m1 ld7_m1 vdd_m1 vss INV_LOAD
+Bobs_m1 obs_m1 0 V = (v(sum0_m1)>0.9)*1 + (v(sum1_m1)>0.9)*2 + (v(sum2_m1)>0.9)*4 + (v(sum3_m1)>0.9)*8 + (v(sum4_m1)>0.9)*16 + (v(sum5_m1)>0.9)*32 + (v(sum6_m1)>0.9)*64 + (v(sum7_m1)>0.9)*128 + (v(cqh_m1)>0.9)*256 + (v(cql_m1)>0.9)*512
+Berr_m1 err_m1 0 V = abs(v(obs_m1)-v(exp1))*(v(stb)>0.5)
+
+.tran 5p {1n+13*TCK+0.35*TCK}
+
+* ---------- 1. functional check: max |observed-expected| (0 = PASS) ----------
+.meas tran maxerr_b MAX v(err_b)
+.meas tran maxerr_m0 MAX v(err_m0)
+.meas tran maxerr_m1 MAX v(err_m1)
+
+* ---------- 2. delay: 50% CLKB rising (evaluate starts) -> 50% output, vector 1 ----------
+* vector 1 = A=0xFF, B=0x00, CIN0 0->1 (worst-case carry propagation)
+.meas tran tpd_b_s0 TRIG v(cin) VAL=0.9 TD={1n+1*TCK} RISE=1 TARG v(si0_b) VAL=0.9 TD={1n+1*TCK} FALL=1
+.meas tran tpd_b_s1 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si1_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s2 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si2_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s3 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si3_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s4 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si4_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s5 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si5_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s6 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si6_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_s7 TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si7_b) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_b_colo TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(colo_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1
+.meas tran tpd_b_cohi TRIG v(clkb_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(cohi_b) VAL=0.9 TD={1n+1.4*TCK} RISE=1
+.meas tran tpd_b PARAM='max(max(max(tpd_b_s0,tpd_b_s1),max(tpd_b_s2,max(tpd_b_s3,tpd_b_s4))),max(max(tpd_b_s5,tpd_b_s6),max(tpd_b_s7,max(tpd_b_colo,tpd_b_cohi))))'
+.meas tran tpd_m0_s0 TRIG v(cin) VAL=0.9 TD={1n+1*TCK} RISE=1 TARG v(si0_m0) VAL=0.9 TD={1n+1*TCK} FALL=1
+.meas tran tpd_m0_s1 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si1_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s2 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si2_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s3 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si3_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s4 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si4_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s5 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si5_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s6 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si6_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_s7 TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si7_m0) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m0_colo TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(colo_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1
+.meas tran tpd_m0_cohi TRIG v(clkb_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(cohi_m0) VAL=0.9 TD={1n+1.4*TCK} RISE=1
+.meas tran tpd_m0 PARAM='max(max(max(tpd_m0_s0,tpd_m0_s1),max(tpd_m0_s2,max(tpd_m0_s3,tpd_m0_s4))),max(max(tpd_m0_s5,tpd_m0_s6),max(tpd_m0_s7,max(tpd_m0_colo,tpd_m0_cohi))))'
+.meas tran tpd_m1_s0 TRIG v(cin) VAL=0.9 TD={1n+1*TCK} RISE=1 TARG v(si0_m1) VAL=0.9 TD={1n+1*TCK} FALL=1
+.meas tran tpd_m1_s1 TRIG v(clkb_m1) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si1_m1) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m1_s2 TRIG v(clkb_m1) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si2_m1) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m1_s3 TRIG v(clkb_m1) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(si3_m1) VAL=0.9 TD={1n+1.4*TCK} FALL=1
+.meas tran tpd_m1_colo TRIG v(clkb_m1) VAL=0.9 TD={1n+1.4*TCK} RISE=1 TARG v(colo_m1) VAL=0.9 TD={1n+1.4*TCK} RISE=1
+.meas tran tpd_m1 PARAM='max(max(tpd_m1_s0,tpd_m1_s1),max(tpd_m1_s2,max(tpd_m1_s3,tpd_m1_colo)))'
+
+* ---------- 3. delay penalty Cin0 -> S7 (SIMD mode 0 vs baseline) ----------
+.meas tran dtpd_s7_ps PARAM='(tpd_m0_s7-tpd_b_s7)*1e12'
+.meas tran dtpd_s7_pct PARAM='100*(tpd_m0_s7-tpd_b_s7)/tpd_b_s7'
+
+* ---------- 4. average power over 10 cycles (edge 2 -> edge 12) ----------
+.meas tran iavg_b AVG i(vsup_b) FROM={1n+2*TCK} TO={1n+12*TCK}
+.meas tran pavg_b PARAM='-iavg_b*VDDVAL'
+.meas tran iavg_m0 AVG i(vsup_m0) FROM={1n+2*TCK} TO={1n+12*TCK}
+.meas tran pavg_m0 PARAM='-iavg_m0*VDDVAL'
+.meas tran iavg_m1 AVG i(vsup_m1) FROM={1n+2*TCK} TO={1n+12*TCK}
+.meas tran pavg_m1 PARAM='-iavg_m1*VDDVAL'
+.meas tran ppen_m0_pct PARAM='100*(pavg_m0-pavg_b)/pavg_b'
+.meas tran pchg_m1_pct PARAM='100*(pavg_m1-pavg_b)/pavg_b'
+
+* ---------- 5. energy-delay product  EDP = Pavg * tpd(Cin0->S7)^2  ----------
+.meas tran edp_b PARAM='pavg_b*tpd_b_s7*tpd_b_s7'
+.meas tran edp_m0 PARAM='pavg_m0*tpd_m0_s7*tpd_m0_s7'
+.meas tran edp_chg_pct PARAM='100*(edp_m0-edp_b)/edp_b'
+
+.control
+set noaskquit
+run
+set curplottitle=YourName-RollNo-PartII-Q3-delay
+plot v(clk) v(cin) v(clkb_b)
+plot v(clkb_b) v(si7_b) v(si7_m0) v(si3_m1)
+set curplottitle=YourName-RollNo-PartII-Q3-functional
+plot v(exp0) v(obs_b) v(obs_m0)
+plot v(exp1) v(obs_m1)
+.endc
+
+.end

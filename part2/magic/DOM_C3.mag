@@ -1,0 +1,103 @@
+magic
+tech scmos
+timestamp 1764620000
+<< nwell >>
+rect -3 54 186 114
+<< metal1 >>
+rect 0 0 183 6
+rect 0 104 183 110
+<< m2contact >>
+rect 32 42 37 47
+rect 41 42 46 47
+rect 50 42 55 47
+rect 59 42 64 47
+rect 68 42 73 47
+rect 77 42 82 47
+rect 86 42 91 47
+rect 95 42 100 47
+rect 104 42 109 47
+rect 113 42 118 47
+rect 122 42 127 47
+rect 140 42 145 47
+rect 149 42 154 47
+rect 158 42 163 47
+rect 167 42 172 47
+rect 2 44 7 49
+rect 11 47 16 52
+<< metal2 >>
+rect 33 47 36 135
+rect 42 47 45 144
+rect 51 47 54 163
+rect 60 47 63 117
+rect 69 47 72 163
+rect 78 47 81 153
+rect 87 47 90 144
+rect 96 47 99 153
+rect 105 47 108 163
+rect 114 47 117 163
+rect 123 47 126 117
+rect 141 47 144 135
+rect 150 47 153 117
+rect 159 47 162 117
+rect 168 47 171 126
+rect 3 49 6 117
+rect 12 52 15 126
+rect 12 131 15 163
+rect 33 140 36 163
+rect 78 158 81 163
+<< m3contact >>
+rect 2 117 7 122
+rect 59 117 64 122
+rect 122 117 127 122
+rect 149 117 154 122
+rect 158 117 163 122
+rect 11 126 16 131
+rect 167 126 172 131
+rect 32 135 37 140
+rect 140 135 145 140
+rect 41 144 46 149
+rect 86 144 91 149
+rect 77 153 82 158
+rect 95 153 100 158
+<< metal3 >>
+rect 7 118 59 121
+rect 64 118 122 121
+rect 127 118 149 121
+rect 154 118 158 121
+rect 16 127 167 130
+rect 37 136 140 139
+rect 46 145 86 148
+rect 82 154 95 157
+use INV  Xout
+timestamp 1764620000
+transform 1 0 0 0 1 0
+box -3 0 23 114
+use DOM_C3_CORE  XDYN
+timestamp 1764620000
+transform 1 0 20 0 1 0
+box -3 0 166 114
+<< labels >>
+rlabel metal1 1 1 2 5 0 VSS
+port 9 nsew
+rlabel metal1 1 105 2 109 0 VDD
+port 8 nsew
+rlabel metal3 82 119 83 120 0 d
+rlabel metal3 91 128 92 129 0 C3
+rlabel metal2 12 160 15 163 0 C3
+port 7 nsew
+rlabel metal3 88 137 89 138 0 CLK
+rlabel metal2 33 160 36 163 0 CLK
+port 6 nsew
+rlabel metal3 65 146 66 147 0 foot
+rlabel metal2 51 160 54 163 0 G2
+port 1 nsew
+rlabel metal2 69 160 72 163 0 G10
+port 3 nsew
+rlabel metal3 88 155 89 156 0 P2
+rlabel metal2 78 160 81 163 0 P2
+port 2 nsew
+rlabel metal2 105 160 108 163 0 P10
+port 4 nsew
+rlabel metal2 114 160 117 163 0 CIN
+port 5 nsew
+<< end >>

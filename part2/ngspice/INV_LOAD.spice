@@ -1,0 +1,18 @@
+* NGSPICE file created from INV_LOAD.ext - technology: scmos
+
+.option scale=0.09u
+
+.subckt INV_LOAD IN OUT VDD VSS
+M1000 OUT IN VSS VSS CMOSN w=10 l=2
++  ad=50 pd=30 as=50 ps=30
+M1001 OUT IN VDD VDD CMOSP w=20 l=2
++  ad=100 pd=50 as=100 ps=50
+C0 VDD IN 0.18fF
+C1 VDD OUT 0.36fF
+C2 OUT VSS 0.14fF
+C3 IN OUT 0.09fF
+C4 VSS VSS 0.08fF
+C5 OUT VSS 0.12fF
+C6 IN VSS 0.28fF
+C7 VDD VSS 0.01fF
+.ends
